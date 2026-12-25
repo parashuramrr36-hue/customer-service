@@ -1,3 +1,4 @@
+
 package com.training.demo.exception;
 
 import java.time.Instant;
@@ -5,6 +6,8 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Objects;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
@@ -21,257 +24,258 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.extern.slf4j.Slf4j;
 
-@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-	 @ExceptionHandler(ApiException.class)
-	    public ResponseEntity<ApiError> handleApiException(ApiException ex, HttpServletRequest request) {
 
-	        if (ex.getStatus().is5xxServerError()) {
-	            log.error("{} {} failed: {}",
-	                    request.getMethod(),
-	                    request.getRequestURI(),
-	                    ex.getMessage(),
-	                    ex);
-	        } else {
-	            log.warn("{} {} rejected: [{}] {}",
-	                    request.getMethod(),
-	                    request.getRequestURI(),
-	                    ex.getErrorCode(),
-	                    ex.getMessage());
-	        }
+    private static final Logger log =
+            LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-	        return build(
-	                ex.getStatus(),
-	                ex.getErrorCode(),
-	                ex.getMessage(),
-	                request,
-	                null
-	        );
-	    }
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ApiError> handleApiException(
+            ApiException ex, HttpServletRequest request) {
 
-	    @ExceptionHandler(MethodArgumentNotValidException.class)
-	    public ResponseEntity<ApiError> handleBodyValidation(
-	            MethodArgumentNotValidException ex,
-	            HttpServletRequest request) {
+        if (ex.getStatus().is5xxServerError()) {
+            log.error("{} {} failed: {}",
+                    request.getMethod(),
+                    request.getRequestURI(),
+                    ex.getMessage(),
+                    ex);
+        } else {
+            log.warn("{} {} rejected: [{}] {}",
+                    request.getMethod(),
+                    request.getRequestURI(),
+                    ex.getErrorCode(),
+                    ex.getMessage());
+        }
 
-	        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        return build(
+                ex.getStatus(),
+                ex.getErrorCode(),
+                ex.getMessage(),
+                request,
+                null
+        );
+    }
 
-	        ex.getBindingResult().getFieldErrors()
-	                .forEach(error -> fieldErrors.putIfAbsent(
-	                        error.getField(),
-	                        Objects.toString(
-	                                error.getDefaultMessage(),
-	                                "Invalid value"
-	                        )
-	                ));
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiError> handleBodyValidation(
+            MethodArgumentNotValidException ex,
+            HttpServletRequest request) {
 
-	        ex.getBindingResult().getGlobalErrors()
-	                .forEach(error -> fieldErrors.putIfAbsent(
-	                        error.getObjectName(),
-	                        Objects.toString(
-	                                error.getDefaultMessage(),
-	                                "Invalid value"
-	                        )
-	                ));
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
 
-	        return build(
-	                ErrorCode.VALIDATION_FAILED,
-	                "Validation failed",
-	                request,
-	                fieldErrors
-	        );
-	    }
+        ex.getBindingResult().getFieldErrors()
+                .forEach(error -> fieldErrors.putIfAbsent(
+                        error.getField(),
+                        Objects.toString(
+                                error.getDefaultMessage(),
+                                "Invalid value"
+                        )
+                ));
 
-	    @ExceptionHandler(HandlerMethodValidationException.class)
-	    public ResponseEntity<ApiError> handleParameterValidation(
-	            HandlerMethodValidationException ex,
-	            HttpServletRequest request) {
+        ex.getBindingResult().getGlobalErrors()
+                .forEach(error -> fieldErrors.putIfAbsent(
+                        error.getObjectName(),
+                        Objects.toString(
+                                error.getDefaultMessage(),
+                                "Invalid value"
+                        )
+                ));
 
-	        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        return build(
+                ErrorCode.VALIDATION_FAILED,
+                "Validation failed",
+                request,
+                fieldErrors
+        );
+    }
 
-	        ex.getParameterValidationResults().forEach(result ->
-	                result.getResolvableErrors().forEach(error ->
-	                        fieldErrors.putIfAbsent(
-	                                Objects.toString(
-	                                        result.getMethodParameter()
-	                                                .getParameterName(),
-	                                        "parameter"
-	                                ),
-	                                Objects.toString(
-	                                        error.getDefaultMessage(),
-	                                        "Invalid value"
-	                                )
-	                        )
-	                )
-	        );
+    @ExceptionHandler(HandlerMethodValidationException.class)
+    public ResponseEntity<ApiError> handleParameterValidation(
+            HandlerMethodValidationException ex,
+            HttpServletRequest request) {
 
-	        return build(
-	                ErrorCode.VALIDATION_FAILED,
-	                "Validation failed",
-	                request,
-	                fieldErrors
-	        );
-	    }
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
 
-	    @ExceptionHandler(HttpMessageNotReadableException.class)
-	    public ResponseEntity<ApiError> handleUnreadable(
-	            HttpMessageNotReadableException ex,
-	            HttpServletRequest request) {
+        ex.getParameterValidationResults().forEach(result ->
+                result.getResolvableErrors().forEach(error ->
+                        fieldErrors.putIfAbsent(
+                                Objects.toString(
+                                        result.getMethodParameter()
+                                                .getParameterName(),
+                                        "parameter"
+                                ),
+                                Objects.toString(
+                                        error.getDefaultMessage(),
+                                        "Invalid value"
+                                )
+                        )
+                )
+        );
 
-	        return build(
-	                ErrorCode.MALFORMED_REQUEST,
-	                "Request body is missing or is not valid JSON",
-	                request,
-	                null
-	        );
-	    }
+        return build(
+                ErrorCode.VALIDATION_FAILED,
+                "Validation failed",
+                request,
+                fieldErrors
+        );
+    }
 
-	    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-	    public ResponseEntity<ApiError> handleTypeMismatch(
-	            MethodArgumentTypeMismatchException ex,
-	            HttpServletRequest request) {
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiError> handleUnreadable(
+            HttpMessageNotReadableException ex,
+            HttpServletRequest request) {
 
-	        String message = "Invalid value '%s' for parameter '%s'"
-	                .formatted(ex.getValue(), ex.getName());
+        return build(
+                ErrorCode.MALFORMED_REQUEST,
+                "Request body is missing or is not valid JSON",
+                request,
+                null
+        );
+    }
 
-	        return build(
-	                ErrorCode.MALFORMED_REQUEST,
-	                message,
-	                request,
-	                null
-	        );
-	    }
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiError> handleTypeMismatch(
+            MethodArgumentTypeMismatchException ex,
+            HttpServletRequest request) {
 
-	    @ExceptionHandler(MissingServletRequestParameterException.class)
-	    public ResponseEntity<ApiError> handleMissingParam(
-	            MissingServletRequestParameterException ex,
-	            HttpServletRequest request) {
+        String message = "Invalid value '%s' for parameter '%s'"
+                .formatted(ex.getValue(), ex.getName());
 
-	        return build(
-	                ErrorCode.MALFORMED_REQUEST,
-	                "Required parameter '" + ex.getParameterName()
-	                        + "' is missing",
-	                request,
-	                null
-	        );
-	    }
+        return build(
+                ErrorCode.MALFORMED_REQUEST,
+                message,
+                request,
+                null
+        );
+    }
 
-	    @ExceptionHandler(NoResourceFoundException.class)
-	    public ResponseEntity<ApiError> handleNoResource(
-	            NoResourceFoundException ex,
-	            HttpServletRequest request) {
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ResponseEntity<ApiError> handleMissingParam(
+            MissingServletRequestParameterException ex,
+            HttpServletRequest request) {
 
-	        return build(
-	                ErrorCode.ENDPOINT_NOT_FOUND,
-	                "No endpoint " + request.getMethod()
-	                        + " " + request.getRequestURI(),
-	                request,
-	                null
-	        );
-	    }
+        return build(
+                ErrorCode.MALFORMED_REQUEST,
+                "Required parameter '" + ex.getParameterName()
+                        + "' is missing",
+                request,
+                null
+        );
+    }
 
-	    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
-	    public ResponseEntity<ApiError> handleMethodNotAllowed(
-	            HttpRequestMethodNotSupportedException ex,
-	            HttpServletRequest request) {
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ApiError> handleNoResource(
+            NoResourceFoundException ex,
+            HttpServletRequest request) {
 
-	        return build(
-	                ErrorCode.METHOD_NOT_ALLOWED,
-	                ex.getMessage(),
-	                request,
-	                null
-	        );
-	    }
+        return build(
+                ErrorCode.ENDPOINT_NOT_FOUND,
+                "No endpoint " + request.getMethod()
+                        + " " + request.getRequestURI(),
+                request,
+                null
+        );
+    }
 
-	    @ExceptionHandler(DataIntegrityViolationException.class)
-	    public ResponseEntity<ApiError> handleDataIntegrity( DataIntegrityViolationException ex, HttpServletRequest request) {
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiError> handleMethodNotAllowed(
+            HttpRequestMethodNotSupportedException ex,
+            HttpServletRequest request) {
 
-	        log.warn("Data integrity violation on {} {}: {}",
-	                request.getMethod(),
-	                request.getRequestURI(),
-	                ex.getMostSpecificCause().getMessage());
+        return build(
+                ErrorCode.METHOD_NOT_ALLOWED,
+                ex.getMessage(),
+                request,
+                null
+        );
+    }
 
-	        return build(
-	                ErrorCode.DATA_CONFLICT,
-	                "The request conflicts with existing data",
-	                request,
-	                null
-	        );
-	    }
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiError> handleDataIntegrity(
+            DataIntegrityViolationException ex,
+            HttpServletRequest request) {
 
-	    @ExceptionHandler({
-	            OptimisticLockingFailureException.class,
-	            PessimisticLockingFailureException.class
-	    })
-	    public ResponseEntity<ApiError> handleLocking(
-	            RuntimeException ex,
-	            HttpServletRequest request) {
+        log.warn("Data integrity violation on {} {}: {}",
+                request.getMethod(),
+                request.getRequestURI(),
+                ex.getMostSpecificCause().getMessage());
 
-	        return build(
-	                ErrorCode.CONCURRENT_MODIFICATION,
-	                "The resource was modified concurrently, please retry",
-	                request,
-	                null
-	        );
-	    }
+        return build(
+                ErrorCode.DATA_CONFLICT,
+                "The request conflicts with existing data",
+                request,
+                null
+        );
+    }
 
-	    @ExceptionHandler(Exception.class)
-	    public ResponseEntity<ApiError> handleUnexpected(
-	            Exception ex,
-	            HttpServletRequest request) {
+    @ExceptionHandler({
+            OptimisticLockingFailureException.class,
+            PessimisticLockingFailureException.class
+    })
+    public ResponseEntity<ApiError> handleLocking(
+            RuntimeException ex,
+            HttpServletRequest request) {
 
-	        log.error("Unexpected error on {} {}",
-	                request.getMethod(),
-	                request.getRequestURI(),
-	                ex);
+        return build(
+                ErrorCode.CONCURRENT_MODIFICATION,
+                "The resource was modified concurrently, please retry",
+                request,
+                null
+        );
+    }
 
-	        return build(
-	                ErrorCode.INTERNAL_ERROR,
-	                "An unexpected error occurred",
-	                request,
-	                null
-	        );
-	    }
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity<ApiError> handleUnexpected(
+            Exception ex,
+            HttpServletRequest request) {
 
-	    private ResponseEntity<ApiError> build(
-	            ErrorCode code,
-	            String message,
-	            HttpServletRequest request,
-	            Map<String, String> fieldErrors) {
+        log.error("Unexpected error on {} {}",
+                request.getMethod(),
+                request.getRequestURI(),
+                ex);
 
-	        return build(
-	                code.getStatus(),
-	                code.name(),
-	                message,
-	                request,
-	                fieldErrors
-	        );
-	    }
+        return build(
+                ErrorCode.INTERNAL_ERROR,
+                "An unexpected error occurred",
+                request,
+                null
+        );
+    }
 
-	    private ResponseEntity<ApiError> build(
-	            HttpStatus status,
-	            String errorCode,
-	            String message,
-	            HttpServletRequest request,
-	            Map<String, String> fieldErrors) {
+    private ResponseEntity<ApiError> build(
+            ErrorCode code,
+            String message,
+            HttpServletRequest request,
+            Map<String, String> fieldErrors) {
 
-	        ApiError body = new ApiError(
-	                Instant.now(),
-	                status.value(),
-	                status.getReasonPhrase(),
-	                errorCode,
-	                message,
-	                request.getRequestURI(),
-	                fieldErrors
-	        );
+        return build(
+                code.getStatus(),
+                code.name(),
+                message,
+                request,
+                fieldErrors
+        );
+    }
 
-	        return ResponseEntity.status(status).body(body);
-	    }
-	
-	
-	
+    private ResponseEntity<ApiError> build(
+            HttpStatus status,
+            String errorCode,
+            String message,
+            HttpServletRequest request,
+            Map<String, String> fieldErrors) {
 
+        ApiError body = new ApiError(
+                Instant.now(),
+                status.value(),
+                status.getReasonPhrase(),
+                errorCode,
+                message,
+                request.getRequestURI(),
+                fieldErrors
+        );
+
+        return ResponseEntity.status(status).body(body);
+    }
 }

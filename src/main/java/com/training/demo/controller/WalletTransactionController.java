@@ -1,3 +1,4 @@
+
 package com.training.demo.controller;
 
 import java.util.List;
@@ -17,25 +18,33 @@ import com.training.demo.dto.WalletTransactionResponseDto;
 import com.training.demo.service.WalletTransactionService;
 
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/customers/{customerId}/wallet")
-@RequiredArgsConstructor
 public class WalletTransactionController {
-	
-	private final WalletTransactionService walletTransactionService;
+
+    private final WalletTransactionService walletTransactionService;
+
+    // Manual constructor
+    public WalletTransactionController(WalletTransactionService walletTransactionService) {
+        this.walletTransactionService = walletTransactionService;
+    }
 
     // 1. Wallet top-up API
     @PostMapping("/top-up")
-    public ResponseEntity<WalletTransactionResponseDto> topUp( @PathVariable Long customerId,@Valid @RequestBody WalletTopUpRequestDto requestDto) {
+    public ResponseEntity<WalletTransactionResponseDto> topUp(
+            @PathVariable Long customerId,
+            @Valid @RequestBody WalletTopUpRequestDto requestDto) {
 
-        return ResponseEntity.ok( walletTransactionService.topUp(customerId, requestDto));
+        return ResponseEntity.ok(
+                walletTransactionService.topUp(customerId, requestDto));
     }
 
     // 2. Wallet debit API
     @PostMapping("/debit")
-    public ResponseEntity<WalletTransactionResponseDto> debit( @PathVariable Long customerId,@Valid @RequestBody WalletDebitRequestDto requestDto) {
+    public ResponseEntity<WalletTransactionResponseDto> debit(
+            @PathVariable Long customerId,
+            @Valid @RequestBody WalletDebitRequestDto requestDto) {
 
         return ResponseEntity.ok(
                 walletTransactionService.debit(customerId, requestDto));
@@ -59,6 +68,4 @@ public class WalletTransactionController {
         return ResponseEntity.ok(
                 walletTransactionService.getTransactions(customerId));
     }
-	
-
 }

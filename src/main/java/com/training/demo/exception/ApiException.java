@@ -1,13 +1,11 @@
+
 package com.training.demo.exception;
 
 import org.springframework.http.HttpStatus;
 
-import lombok.Getter;
+public class ApiException extends RuntimeException {
 
-@Getter
-public class ApiException extends RuntimeException{
-	
-	private final HttpStatus status;
+    private final HttpStatus status;
     private final String errorCode;
 
     public ApiException(ErrorCode code, String message) {
@@ -24,6 +22,14 @@ public class ApiException extends RuntimeException{
         this.errorCode = errorCode;
     }
 
+    public HttpStatus getStatus() {
+        return status;
+    }
+
+    public String getErrorCode() {
+        return errorCode;
+    }
+
     public static ApiException notFound(
             ErrorCode code,
             String resource,
@@ -34,5 +40,4 @@ public class ApiException extends RuntimeException{
                 resource + " not found with id: " + id
         );
     }
-
 }

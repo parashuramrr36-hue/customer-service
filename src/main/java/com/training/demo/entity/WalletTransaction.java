@@ -1,3 +1,4 @@
+
 package com.training.demo.entity;
 
 import java.math.BigDecimal;
@@ -16,6 +17,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -30,7 +32,8 @@ import lombok.Setter;
 @AllArgsConstructor
 @Builder
 public class WalletTransaction {
-	@Id
+
+    @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
@@ -39,8 +42,7 @@ public class WalletTransaction {
     private Customer customer;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "transaction_type",
-            nullable = false, length = 20)
+    @Column(name = "transaction_type", nullable = false, length = 20)
     private WalletTransactionType transactionType;
 
     @Column(nullable = false, precision = 12, scale = 2)
@@ -49,18 +51,16 @@ public class WalletTransaction {
     @Column(name = "reference_id", length = 100)
     private String referenceId;
 
+    @Column(name = "order_id")
+    private Long orderId;
+
     @Column(length = 255)
     private String description;
 
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
-    
-//    @Column(name = "order_id")
-//    private Long orderId;
 
-    
-    @Column(name = "balance_after",nullable = false, precision = 12, scale = 2)
+    @Column(name = "balance_after", nullable = false, precision = 12, scale = 2)
     private BigDecimal balanceAfter;
-
 }

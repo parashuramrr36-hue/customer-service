@@ -1,3 +1,4 @@
+
 package com.training.demo.controller;
 
 import java.net.URI;
@@ -21,55 +22,63 @@ import com.training.demo.service.CustomerService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
-import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/customers")
-@RequiredArgsConstructor
 public class CustomerController {
-	
-	 private final CustomerService customerService;
 
-	    // Create a new customer
-	    @PostMapping
-	    public ResponseEntity<CustomerResponseDto> createCustomer(@Valid @RequestBody CustomerRequestDto requestDto) {
+    private final CustomerService customerService;
 
-	        CustomerResponseDto response =
-	                customerService.createCustomer(requestDto);
+    // Constructor
+    public CustomerController(CustomerService customerService) {
+        this.customerService = customerService;
+    }
 
-	        return ResponseEntity
-	                .created(URI.create("/api/customers/" + response.getCustomerId()))
-	                .body(response);
-	    }
+    // Create a new customer
+    @PostMapping
+    public ResponseEntity<CustomerResponseDto> createCustomer(
+            @Valid @RequestBody CustomerRequestDto requestDto) {
 
-	    // Get customer by ID
-	    @GetMapping("/{customerId}")
-	    public ResponseEntity<CustomerResponseDto> getCustomerById( @PathVariable @Positive Long customerId) {
+        CustomerResponseDto response =
+                customerService.createCustomer(requestDto);
 
-	        CustomerResponseDto response =
-	                customerService.getCustomerById(customerId);
+        return ResponseEntity
+                .created(URI.create("/api/customers/" + response.getCustomerId()))
+                .body(response);
+    }
 
-	        return ResponseEntity.ok(response);
-	    }
+    // Get customer by ID
+    @GetMapping("/{customerId}")
+    public ResponseEntity<CustomerResponseDto> getCustomerById(
+            @PathVariable @Positive Long customerId) {
 
-	    // Update customer details
-	    @PutMapping("/{customerId}")
-	    public ResponseEntity<CustomerResponseDto> updateCustomer(
-	            @PathVariable @Positive Long customerId,
-	            @Valid @RequestBody UpdateCustomerRequestDto requestDto) {
+        CustomerResponseDto response =
+                customerService.getCustomerById(customerId);
 
-	        CustomerResponseDto response =
-	                customerService.updateCustomer(customerId, requestDto);
+        return ResponseEntity.ok(response);
+    }
 
-	        return ResponseEntity.ok(response);
-	    }
-	    // Update customer status
-	    @PatchMapping("/{customerId}/status")
-	    public ResponseEntity<CustomerResponseDto> updateCustomerStatus( @PathVariable @Positive Long customerId,  @RequestParam CustomerStatus status) {
+    // Update customer details
+    @PutMapping("/{customerId}")
+    public ResponseEntity<CustomerResponseDto> updateCustomer(
+            @PathVariable @Positive Long customerId,
+            @Valid @RequestBody UpdateCustomerRequestDto requestDto) {
 
-	        CustomerResponseDto response =customerService.updateCustomerStatus(customerId, status);
+        CustomerResponseDto response =
+                customerService.updateCustomer(customerId, requestDto);
 
-	        return ResponseEntity.ok(response);
-	    }
+        return ResponseEntity.ok(response);
+    }
 
+    // Update customer status
+    @PatchMapping("/{customerId}/status")
+    public ResponseEntity<CustomerResponseDto> updateCustomerStatus(
+            @PathVariable @Positive Long customerId,
+            @RequestParam CustomerStatus status) {
+
+        CustomerResponseDto response =
+                customerService.updateCustomerStatus(customerId, status);
+
+        return ResponseEntity.ok(response);
+    }
 }

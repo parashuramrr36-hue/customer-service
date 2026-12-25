@@ -1,14 +1,14 @@
+
 package com.training.demo.exception;
 
 import org.springframework.http.HttpStatus;
 
 import lombok.Getter;
-import lombok.RequiredArgsConstructor;
 
 @Getter
-@RequiredArgsConstructor
 public enum ErrorCode {
-	CUSTOMER_NOT_FOUND(HttpStatus.NOT_FOUND),
+
+    CUSTOMER_NOT_FOUND(HttpStatus.NOT_FOUND),
     DUPLICATE_EMAIL(HttpStatus.CONFLICT),
     DUPLICATE_PHONE_NUMBER(HttpStatus.CONFLICT),
     CUSTOMER_INACTIVE(HttpStatus.UNPROCESSABLE_CONTENT),
@@ -25,4 +25,13 @@ public enum ErrorCode {
 
     private final HttpStatus status;
 
+    // Manual constructor
+    ErrorCode(HttpStatus status) {
+        this.status = status;
+    }
+
+    // Manual getter
+    public HttpStatus getStatus() {
+        return status;
+    }
 }
